@@ -29,7 +29,7 @@ flowchart LR
     B <--> D[App Frigu]
 ```
 
-O protótipo é um mini frigorífico impresso em 3D, arrefecido com gelo e controlado por uma ESP32-S3 com câmara e um sensor de temperatura e humidade. A placa envia as leituras e as fotos para o Supabase, e a app lê os dados a partir daí.
+O protótipo é um mini frigorífico impresso em 3D, com uma ventoinha que faz circular o ar, controlado por uma ESP32-S3 com câmara e um sensor de temperatura e humidade. A placa envia as leituras e as fotos para o Supabase, e a app lê os dados a partir daí.
 
 ## Ecrãs
 
@@ -42,25 +42,26 @@ O protótipo é um mini frigorífico impresso em 3D, arrefecido com gelo e contr
 | Receitas | Sugestões com os alimentos disponíveis | Feito |
 | Impacto | Desperdício evitado (kg, €, CO₂e) | Feito (histórico ainda de exemplo) |
 | Compras | Lista de compras partilhada | Feito |
+| Notificações | Resumo diário às 18h, validades e alertas do frigorífico | Feito |
 | Avisos e Definições | Alimentos a expirar, temperatura-alvo, conta | Feito |
 | Administração | Receitas e validades por categoria (só administradores) | Feito |
-| Foto da câmara | Foto analisada pelo Gemini | Por fazer |
+| Foto da câmara | Última foto analisada pelo Gemini e confirmação dos alimentos | Feito (à espera da placa) |
 
 ## Tecnologias
 
 - Flutter e Dart
 - Material 3, com cores e tipografia do nosso Figma (fonte Montserrat)
-- fl_chart para os gráficos, share_plus para partilhar a lista
+- fl_chart para os gráficos, share_plus para partilhar a lista, shared_preferences para as definições e flutter_local_notifications para as notificações
 - Supabase: Auth, base de dados com RLS, Realtime e Edge Function com o Gemini
-- ESP32-S3 com câmara no frigorífico (por ligar)
+- ESP32-S3 com câmara no frigorífico: firmware em [frigu-firmware](https://github.com/vitorwlm/frigu-firmware)
 
 ## Como correr
 
 É preciso ter o [Flutter](https://docs.flutter.dev/get-started/install) instalado.
 
 ```bash
-git clone https://github.com/vitorwlm/app.git
-cd app
+git clone https://github.com/vitorwlm/Frigo-App-Flutter.git
+cd Frigo-App-Flutter
 flutter pub get
 flutter run
 ```
@@ -76,7 +77,7 @@ lib/
 ├── data/         # frigorifico.dart: os dados partilhados por todos os ecrãs
 ├── models/       # Item, Receita, Compra, Evento
 ├── screens/      # um ficheiro por ecrã
-├── services/     # nuvem.dart: ligação ao Supabase
+├── services/     # nuvem.dart (Supabase) e notificacoes.dart
 ├── theme/        # cores, letras e tema
 └── widgets/      # cartões e botões reutilizáveis
 test/             # testes unitários
