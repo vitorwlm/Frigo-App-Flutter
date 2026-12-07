@@ -27,6 +27,7 @@ import 'avisos.dart';
 import 'definicoes.dart';
 import 'detalhe_alimento.dart';
 import 'historico_temperatura.dart';
+import 'onboarding.dart';
 import 'receita_detalhe.dart';
 import 'ultima_foto.dart';
 
@@ -155,8 +156,9 @@ class Homepage extends StatelessWidget {
               AppSpacing.midsmall,
               AppSpacing.midsmall,
               AppSpacing.midsmall,
-              // ? 88 em baixo para o botão flutuante não tapar a última linha
-              88,
+              // ? 144 em baixo = botão flutuante (88) + snackbar (56): com a
+              // ? snackbar aberta a última linha continua a ver-se
+              144,
             ),
             children: [
               ScreenHeader(
@@ -189,14 +191,34 @@ class Homepage extends StatelessWidget {
               const SizedBox(height: AppSpacing.midsmall),
               // ? o Supabase falhou (ex.: SQL por correr): avisa em vez de
               // ? mostrar dados de exemplo como se fossem verdadeiros
-              if (!frigorifico.naNuvem && frigorifico.erroNuvem != null) ...[
+              // ? agora também quando só uma parte falhou (ex.: as receitas)
+              // ? ou uma gravação não chegou ao Supabase
+              if (frigorifico.erroNuvem != null) ...[
                 AppCard(
-                  child: Text(
-                    'Não foi possível ler o Supabase.\n'
-                    '${frigorifico.erroNuvem}',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: AppTokens.textDanger,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        frigorifico.naNuvem
+                            ? 'Alguns dados não foram guardados ou lidos.'
+                            : 'Não foi possível ler o Supabase.',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: AppTokens.textDanger,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xsmall),
+                      Text(
+                        frigorifico.erroNuvem!,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppTokens.textSecondary,
+                        ),
+                      ),
+                      AppButton(
+                        texto: 'Tentar de novo',
+                        tipo: BotaoTipo.ghost,
+                        onPressed: frigorifico.carregar,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.midsmall),
@@ -225,7 +247,9 @@ class Homepage extends StatelessWidget {
                       );
                     case EstadoFrigu.semLigacao:
                       separadorAtual.value = 1;
+                    // ? nestes dois o cartão não tem link
                     case EstadoFrigu.portaAberta:
+                    case EstadoFrigu.porLigar:
                       break;
                   }
                 },
@@ -234,11 +258,14 @@ class Homepage extends StatelessWidget {
               // ? secções A expirar e Cozinha isto hoje, que ficavam vazias
               if (frigorifico.totalEmCasa == 0) ...[
                 const SizedBox(height: AppSpacing.large * 2),
-                const EstadoVazio(
+                // ? na primeira vez (ecrã 32) lembra também de ligar a placa
+                EstadoVazio(
                   titulo: 'O frigorífico está vazio!',
-                  texto:
-                      'Adiciona o que compraste ao frigorífico!\n'
-                      'O frigo diz-te o que está a expirar',
+                  texto: frigorifico.porLigar
+                      ? 'Liga o frigorífico e adiciona o que compraste.\n'
+                            'O Frigu diz-te o que está a expirar.'
+                      : 'Adiciona o que compraste.\n'
+                            'O Frigu diz-te o que está a expirar.',
                 ),
               ] else ...[
                 const SizedBox(height: AppSpacing.mid),
@@ -351,6 +378,9 @@ class _HeroInicio extends StatelessWidget {
     String mensagem = 'Visto ${ha(f.ultimaLeitura)} · porta fechada';
     String? botao;
     VoidCallback? acao;
+    // ? true quando a temperatura é antiga (sem ligação): fica em letra
+    // ? pequena para não parecer uma leitura de agora (ecrã 13)
+    bool antiga = false;
 
     switch (estado) {
       case EstadoFrigu.ok:
@@ -378,6 +408,9 @@ class _HeroInicio extends StatelessWidget {
         pilula = 'Sem ligação';
         icone = Icons.wifi_off;
         link = 'Ver inventário';
+        antiga = true;
+        direita1 = 'última: ${graus(f.temperatura)}';
+        direita2 = ha(f.ultimaLeitura);
         mensagem =
             'Última leitura ${ha(f.ultimaLeitura)} · a lista pode estar desatualizada';
         botao = 'Tentar ligar de novo';
@@ -401,9 +434,31 @@ class _HeroInicio extends StatelessWidget {
         direita2 = 'a subir';
         mensagem =
             'Fecha a porta para o frigorífico voltar aos $alvo. Avisamos outra vez aos 5 min.';
+      // ? ecrã 32: a placa ainda nunca mandou leituras, por isso não há
+      // ? temperatura para mostrar; o botão abre o passo do Wi-Fi
+      case EstadoFrigu.porLigar:
+        cor = AppTokens.heroOffline;
+        pilula = 'Por ligar';
+        icone = Icons.power_settings_new;
+        link = '';
+        direita1 = '— °C';
+        direita2 = '— % humidade';
+        mensagem = 'A placa ainda não enviou nenhuma leitura';
+        botao = 'Ligar ao frigorífico';
+        acao = () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const LigarFrigorifico(dasDefinicoes: true),
+          ),
+        );
     }
 
-    return HeroCard(
+    // ? liveRegion: quando o estado muda (ex.: porta aberta) o TalkBack
+    // ? anuncia-o sem a pessoa ter de lá ir
+    return Semantics(
+      liveRegion: true,
+      label: 'Estado do frigorífico: $pilula',
+      child: HeroCard(
       cor: cor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,13 +509,42 @@ class _HeroInicio extends StatelessWidget {
                   ],
                 ),
               ),
+              // ? toque na temperatura abre o gráfico (Histórico da temperatura),
+              // ? em qualquer estado em que ela aparece
               if (direita1.isNotEmpty)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(direita1, style: branco(textTheme.labelLarge)),
-                    Text(direita2, style: branco(textTheme.bodySmall)),
-                  ],
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const HistoricoTemperatura(),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.show_chart,
+                            size: 18,
+                            color: AppTokens.textOnHero,
+                          ),
+                          const SizedBox(width: AppSpacing.xsmall),
+                          Text(
+                            direita1,
+                            style: branco(
+                              antiga
+                                  ? textTheme.bodySmall
+                                  : textTheme.labelLarge,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(direita2, style: branco(textTheme.bodySmall)),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -478,6 +562,7 @@ class _HeroInicio extends StatelessWidget {
           ],
         ],
       ),
+    ),
     );
   }
 }

@@ -119,7 +119,7 @@ class _EditarReceitaState extends State<EditarReceita> {
   InputDecoration _campo(String rotulo, {String? dica}) {
     final borda = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      borderSide: const BorderSide(color: AppTokens.border),
+      borderSide: const BorderSide(color: AppTokens.borderControl),
     );
     return InputDecoration(
       labelText: rotulo,
@@ -359,7 +359,7 @@ class _EditarReceitaState extends State<EditarReceita> {
                   texto: 'Apagar receita',
                   icone: Icons.delete_outline,
                   tipo: BotaoTipo.stroke,
-                  cor: BotaoCor.accent,
+                  cor: BotaoCor.danger,
                   expandir: true,
                   onPressed: _aGuardar ? null : _apagar,
                 ),

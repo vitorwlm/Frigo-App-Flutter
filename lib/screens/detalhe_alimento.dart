@@ -371,7 +371,7 @@ class _DetalheAlimentoState extends State<DetalheAlimento> {
                               color: AppColors.primary500,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.xsmall),
                           Text(
                             // ? map + join: junta os títulos separados por vírgula
                             receitas.map((r) => r.titulo).join(', '),
@@ -398,7 +398,7 @@ class _DetalheAlimentoState extends State<DetalheAlimento> {
               AppButton(
                 texto: 'Deitei fora',
                 tipo: BotaoTipo.stroke,
-                cor: BotaoCor.accent,
+                cor: BotaoCor.danger,
                 icone: Icons.delete_outline,
                 onPressed: () {
                   frigorifico.deitarFora(item);

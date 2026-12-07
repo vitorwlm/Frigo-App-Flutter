@@ -36,6 +36,10 @@ class AppTokens {
   // ? contornos
   static const Color border = AppColors.gray200;
   static const Color borderStrong = AppColors.gray400;
+  // ? border/control no Figma: contorno de campos, círculos de marcar e
+  // ? botões com contorno. 3,96:1 em branco (WCAG 1.4.11 pede 3:1); o
+  // ? border (gray200) fica só para cartões e divisórias, que são decoração
+  static const Color borderControl = AppColors.gray400;
 
   // ? barra de cor das linhas do inventário (urgente, aviso, normal)
   static const Color statusDanger = AppColors.danger500;

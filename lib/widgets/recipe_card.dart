@@ -59,15 +59,6 @@ class RecipeCard extends StatelessWidget {
                     size: 30,
                     color: aviso ? AppColors.warning700 : AppColors.primary600,
                   ),
-                  if (mostrarFoto) ...[
-                    const SizedBox(height: AppSpacing.small),
-                    Text(
-                      '[foto]',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppTokens.textSecondary,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -79,7 +70,7 @@ class RecipeCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(titulo, style: textTheme.labelLarge),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.xsmall),
                     Text(
                       descricao,
                       style: textTheme.bodySmall?.copyWith(

@@ -210,7 +210,7 @@ class _InventarioState extends State<Inventario> {
                 fillColor: AppTokens.bgSurface,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  borderSide: const BorderSide(color: AppTokens.border),
+                  borderSide: const BorderSide(color: AppTokens.borderControl),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -260,8 +260,8 @@ class _InventarioState extends State<Inventario> {
                       child: EstadoVazio(
                         titulo: 'O frigorífico está vazio!',
                         texto:
-                            'Adiciona o que compraste ao frigorífico!\n'
-                            'O frigo diz-te o que está a expirar',
+                            'Adiciona o que compraste.\n'
+                            'O Frigu diz-te o que está a expirar.',
                       ),
                     )
                   : lista.isEmpty
@@ -274,10 +274,10 @@ class _InventarioState extends State<Inventario> {
                       ),
                     )
                   : ListView(
-                      // ? 88 em baixo para o botão Adicionar não tapar a última linha
+                      // ? 144 em baixo = botão Adicionar (88) + snackbar (56)
                       padding: const EdgeInsets.only(
                         top: AppSpacing.small,
-                        bottom: 88,
+                        bottom: 144,
                       ),
                       children: _seccoes(lista, textTheme),
                     ),

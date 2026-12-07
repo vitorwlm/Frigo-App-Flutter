@@ -11,6 +11,7 @@ import '../theme/app_tokens.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
 import '../widgets/circle_icon_button.dart';
+import '../widgets/estados.dart';
 import '../widgets/hero_card.dart';
 import '../widgets/item_row.dart';
 import '../widgets/list_card.dart';
@@ -127,14 +128,39 @@ class ListaCompras extends StatelessWidget {
             .map((Item i) => i.nome.toLowerCase())
             .toList();
 
+        // ? ecrã 35: a lista está toda vazia (nada por comprar nem no
+        // ? carrinho). O botão Adicionar continua por cima (está na HomeShell)
+        if (frigorifico.compras.isEmpty) {
+          return const SafeArea(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpacing.midsmall),
+              child: Column(
+                children: [
+                  ScreenHeader(subtitulo: 'Nada por comprar', titulo: 'Compras'),
+                  Expanded(
+                    child: Center(
+                      child: EstadoVazio(
+                        titulo: 'A lista está vazia',
+                        texto:
+                            'Usa o botão Adicionar ou junta o que falta\n'
+                            'a partir de uma receita.',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
         return SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.midsmall,
               AppSpacing.midsmall,
               AppSpacing.midsmall,
-              // ? 88 em baixo para o botão flutuante não tapar a última linha
-              88,
+              // ? 144 em baixo = botão flutuante (88) + snackbar (56)
+              144,
             ),
             children: [
               ScreenHeader(
@@ -241,7 +267,10 @@ class _Marcar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    // ? checked: o TalkBack diz se já está no carrinho
+    return Semantics(
+      checked: marcado,
+      child: IconButton(
       onPressed: onTap,
       tooltip: marcado ? 'Tirar do carrinho' : 'Pôr no carrinho',
       icon: Icon(
@@ -253,7 +282,8 @@ class _Marcar extends StatelessWidget {
         backgroundColor: marcado ? AppColors.primary500 : AppTokens.bgSurface,
         side: marcado
             ? null
-            : const BorderSide(color: AppTokens.border, width: 1.5),
+            : const BorderSide(color: AppTokens.borderControl, width: 1.5),
+      ),
       ),
     );
   }

@@ -261,7 +261,7 @@ class _LigarFrigorificoState extends State<LigarFrigorifico> {
     final textTheme = Theme.of(context).textTheme;
     final borda = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      borderSide: const BorderSide(color: AppTokens.border),
+      borderSide: const BorderSide(color: AppTokens.borderControl),
     );
 
     return Scaffold(

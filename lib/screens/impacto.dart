@@ -1,7 +1,7 @@
 // * ECRÃ IMPACTO (ecrã 09 do Figma) — 4.º separador da HomeShell.
 // * Mostra o resultado do ODS 12.3: % aproveitado (vs período anterior),
 // * kg salvos → € e CO₂e, porque se deita fora e o alimento mais
-// * desperdiçado (com atalho "Pack de 1" para a lista de compras).
+// * desperdiçado (com atalho "Pôr nas compras" para a lista de compras).
 // * Os números saem dos Eventos que o frigorifico regista em usar/deitarFora.
 
 import 'package:flutter/material.dart';
@@ -13,6 +13,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
+import '../widgets/estados.dart';
 import '../widgets/hero_card.dart';
 import '../widgets/item_row.dart';
 import '../widgets/list_card.dart';
@@ -147,30 +148,58 @@ class _ImpactoState extends State<Impacto> {
           comparacao = '${dif >= 0 ? '+' : ''}$dif pp vs $nomeAnterior';
         }
 
+        // ? cabeçalho numa variável porque aparece nos dois casos (com e
+        // ? sem dados), assim não está escrito duas vezes
+        // ? seletor por baixo do título e a toda a largura (como no
+        // ? Histórico), para não competir com o título "Impacto"
+        final Widget cabecalho = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ScreenHeader(subtitulo: nomePeriodo, titulo: 'Impacto'),
+            const SizedBox(height: AppSpacing.midsmall),
+            SegmentedButton<Periodo>(
+              showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
+              segments: const [
+                ButtonSegment(value: Periodo.mes, label: Text('Mês')),
+                ButtonSegment(value: Periodo.ano, label: Text('Ano')),
+              ],
+              selected: {_periodo},
+              onSelectionChanged: (s) => setState(() => _periodo = s.first),
+            ),
+          ],
+        );
+
+        // ? ecrã 34: nada usado nem deitado fora neste período. Em vez de
+        // ? "—" e zeros, uma mensagem a explicar de onde vêm os números
+        if (eventos.isEmpty) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.midsmall),
+              child: Column(
+                children: [
+                  cabecalho,
+                  const Expanded(
+                    child: Center(
+                      child: EstadoVazio(
+                        titulo: 'Ainda sem dados',
+                        texto:
+                            'Quando usares ou deitares fora alimentos,\n'
+                            'o teu impacto aparece aqui.',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
         return SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.midsmall),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: ScreenHeader(
-                      subtitulo: nomePeriodo,
-                      titulo: 'Impacto',
-                    ),
-                  ),
-                  SegmentedButton<Periodo>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: Periodo.mes, label: Text('Mês')),
-                      ButtonSegment(value: Periodo.ano, label: Text('Ano')),
-                    ],
-                    selected: {_periodo},
-                    onSelectionChanged: (s) =>
-                        setState(() => _periodo = s.first),
-                  ),
-                ],
-              ),
+              cabecalho,
               const SizedBox(height: AppSpacing.midsmall),
               HeroCard(
                 cor: AppTokens.heroOk,
@@ -216,7 +245,7 @@ class _ImpactoState extends State<Impacto> {
                               ),
                             ),
                           if (pct.round() > 0 && pct.round() < 100)
-                            const SizedBox(width: 4),
+                            const SizedBox(width: AppSpacing.xsmall),
                           if (pct.round() < 100)
                             Expanded(
                               flex: 100 - pct.round(),
@@ -234,8 +263,9 @@ class _ImpactoState extends State<Impacto> {
                       ),
                     const SizedBox(height: AppSpacing.small),
                     Text(
-                      '${usados.length} usados · ${fora.length} deitados fora · '
-                      '${_num(kgFora)} kg',
+                      // ? kg entre parênteses: são os kg deitados fora (Figma 09)
+                      '${usados.length} usados · ${fora.length} deitados fora '
+                      '(${_num(kgFora)} kg)',
                       style: branco(textTheme.bodySmall),
                     ),
                   ],
@@ -304,7 +334,7 @@ class _ImpactoState extends State<Impacto> {
                           '${maisDesperdicado.value} vezes · compra packs mais pequenos',
                       estado: EstadoValidade.perigo,
                       trailing: AppButton(
-                        texto: 'Pack de 1',
+                        texto: 'Pôr nas compras',
                         tipo: BotaoTipo.tonal,
                         onPressed: () {
                           frigorifico.adicionarCompra(

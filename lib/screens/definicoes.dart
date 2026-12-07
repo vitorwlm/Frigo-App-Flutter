@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/frigorifico.dart';
+import '../services/notificacoes.dart' as avisos;
 import '../theme/app_spacing.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_button.dart';
@@ -31,6 +32,8 @@ String _nomeEstado(EstadoFrigu e) {
       return 'Sem ligação';
     case EstadoFrigu.portaAberta:
       return 'Porta aberta';
+    case EstadoFrigu.porLigar:
+      return 'Por ligar';
   }
 }
 
@@ -158,7 +161,7 @@ class Definicoes extends StatelessWidget {
                 const SizedBox(height: AppSpacing.midsmall),
 
                 // * ---- Demonstração ----
-                // * muda os sensores falsos para ver os 4 estados do Início:
+                // * muda os sensores falsos para ver os estados do Início:
                 // * serve para testar e para a apresentação sem a placa ligada
                 const SectionTitle(titulo: 'Demonstração'),
                 const SizedBox(height: AppSpacing.midsmall),
@@ -186,8 +189,14 @@ class Definicoes extends StatelessWidget {
                             spacing: AppSpacing.small,
                             runSpacing: AppSpacing.small,
                             children: [
+                              // ? "Por ligar" só aparece quando a placa ainda
+                              // ? não mandou leituras (é o estado real nesse
+                              // ? caso); com leituras não faz sentido
                               for (final e in EstadoFrigu.values)
-                                ChoiceChip(
+                                if (e != EstadoFrigu.porLigar ||
+                                    (frigorifico.naNuvem &&
+                                        !frigorifico.temLeiturasReais))
+                                  ChoiceChip(
                                   label: Text(_nomeEstado(e)),
                                   selected: frigorifico.estado == e,
                                   onSelected: (_) => frigorifico.simular(e),
@@ -195,6 +204,18 @@ class Definicoes extends StatelessWidget {
                             ],
                           ),
                         ],
+                      ),
+                    ),
+                    // ? para a apresentação: mostra logo uma notificação
+                    // ? sem esperar pelas 18h nem por um alimento a acabar
+                    ItemRow(
+                      titulo: 'Testar notificação',
+                      detalhe: 'Mostra um aviso agora no telemóvel',
+                      trailing: seta,
+                      onTap: () => avisos.avisarAgora(
+                        9,
+                        'Frigu',
+                        'As notificações estão a funcionar.',
                       ),
                     ),
                     // ! só o admin: mexem nos dados de todas as contas (e o

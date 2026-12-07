@@ -37,10 +37,14 @@ class AppTypography {
       fontWeight: FontWeight.w600,
       height: 1.3,
     ),
+    // ? titleLarge e titleMedium não existem no Figma: ficam iguais a
+    // ? Heading/Small e Label/Large porque os widgets do Material (ListTile,
+    // ? diálogos) usam-nos por dentro
     titleMedium: TextStyle(
       fontSize: 16,
       fontWeight: FontWeight.w600,
-      height: 1.4,
+      height: 1.25,
+      letterSpacing: 0.1,
     ),
 
     // ? Texto corrido

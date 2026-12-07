@@ -12,6 +12,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_button.dart';
 import '../widgets/circle_icon_button.dart';
+import '../widgets/estados.dart';
 import '../widgets/hero_card.dart';
 import '../widgets/item_row.dart';
 import '../widgets/recipe_card.dart';
@@ -152,11 +153,11 @@ class _ReceitasState extends State<Receitas> {
                 fillColor: AppTokens.bgSurface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  borderSide: const BorderSide(color: AppTokens.border),
+                  borderSide: const BorderSide(color: AppTokens.borderControl),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  borderSide: const BorderSide(color: AppTokens.border),
+                  borderSide: const BorderSide(color: AppTokens.borderControl),
                 ),
               ),
             ),
@@ -175,22 +176,28 @@ class _ReceitasState extends State<Receitas> {
   // ? ainda não há receitas na base de dados: explica onde se criam em vez
   // ? de mostrar um ecrã vazio
   Widget _semReceitas(BuildContext context) {
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.midsmall),
-        children: [
-          const ScreenHeader(
-            subtitulo: 'Com o que está a acabar',
-            titulo: 'Receitas',
-          ),
-          const SizedBox(height: AppSpacing.midsmall),
-          Text(
-            'Ainda não há receitas. O administrador pode criá-las em '
-            'Definições → Administração.',
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppTokens.textSecondary),
-          ),
-        ],
+    // ? ecrã 33: a mesma mensagem a meio que o Início e o Inventário vazios
+    return const SafeArea(
+      child: Padding(
+        padding: EdgeInsets.all(AppSpacing.midsmall),
+        child: Column(
+          children: [
+            ScreenHeader(
+              subtitulo: 'Com o que está a acabar',
+              titulo: 'Receitas',
+            ),
+            Expanded(
+              child: Center(
+                child: EstadoVazio(
+                  titulo: 'Ainda não há receitas',
+                  texto:
+                      'O administrador pode criá-las em\n'
+                      'Definições → Administração.',
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -307,16 +314,6 @@ class _Destaque extends StatelessWidget {
                       icone: Icons.check_circle,
                     ),
                   ),
-                  Positioned(
-                    bottom: 12,
-                    right: 16,
-                    child: Text(
-                      '[foto]',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.primary200,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -331,7 +328,7 @@ class _Destaque extends StatelessWidget {
                       color: AppTokens.textOnHero,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xsmall),
                   Text(
                     receita.titulo,
                     style: textTheme.headlineMedium?.copyWith(

@@ -19,7 +19,7 @@ import '../widgets/tag_chip.dart';
 // * ECRÃ DETALHE DA RECEITA (ecrãs 08 e 23 do Figma: o mesmo ecrã, o 23 é
 // * quando falta algo). Abre a partir das Receitas, do Início ou do detalhe
 // * do alimento. Fluxo: escolher pessoas → ver ingredientes (tens / falta) →
-// * "Às compras" se faltar algo → "Cozinhei esta receita" tira do inventário.
+// * "Pôr nas compras" se faltar algo → "Cozinhei esta receita" tira do inventário.
 class ReceitaDetalhe extends StatefulWidget {
   const ReceitaDetalhe({super.key, required this.receita});
 
@@ -87,13 +87,6 @@ class _ReceitaDetalheState extends State<ReceitaDetalhe> {
                     Icons.restaurant,
                     size: 34,
                     color: AppColors.primary600,
-                  ),
-                  const SizedBox(height: AppSpacing.small),
-                  Text(
-                    '[foto]',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: AppTokens.textSecondary,
-                    ),
                   ),
                 ],
               ),
@@ -205,7 +198,7 @@ class _ReceitaDetalheState extends State<ReceitaDetalhe> {
                     ),
                     const SizedBox(width: AppSpacing.small),
                     AppButton(
-                      texto: 'Às compras',
+                      texto: 'Pôr nas compras',
                       tipo: BotaoTipo.tonal,
                       onPressed: () {
                         // ? 1.ª letra maiúscula para ficar igual às outras compras
@@ -290,7 +283,7 @@ class _Resumo extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icone, size: 20, color: AppColors.primary600),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xsmall),
             Text(valor, style: textTheme.labelLarge),
             Text(
               legenda,

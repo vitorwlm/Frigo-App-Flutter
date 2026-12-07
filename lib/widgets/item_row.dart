@@ -122,7 +122,7 @@ class ItemRow extends StatelessWidget {
                     children: [
                       if (leading != null) ...[
                         leading!,
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.smallmid),
                       ],
                       Expanded(
                         child: Column(

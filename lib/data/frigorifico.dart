@@ -5,6 +5,7 @@
 // * Supabase e chama notifyListeners() para os ecrãs se redesenharem.
 // * Os ecrãs nunca falam diretamente com o Supabase: passam sempre por aqui.
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -17,10 +18,13 @@ import '../models/item.dart';
 import '../models/receita.dart';
 import '../widgets/tag_chip.dart';
 import '../services/nuvem.dart';
+import '../services/notificacoes.dart' as avisos;
 
-// ? Os 4 estados do cartão de cima do Início (ecrãs 01, 02, 13 e 19 do Figma).
-// ? enum em vez de vários bool porque só pode haver um estado de cada vez.
-enum EstadoFrigu { ok, temperaturaAlta, semLigacao, portaAberta }
+// ? Os 5 estados do cartão de cima do Início (ecrãs 01, 02, 13, 19 e 32 do
+// ? Figma). enum em vez de vários bool porque só pode haver um de cada vez.
+// ? porLigar = a conta já está ligada ao Supabase mas a placa ainda nunca
+// ? enviou uma leitura (frigorífico acabado de instalar)
+enum EstadoFrigu { ok, temperaturaAlta, semLigacao, portaAberta, porLigar }
 
 // ? 2.0 -> "2", 2.5 -> "2,5": números à portuguesa (vírgula e sem ,0)
 String numeroPt(double v) => v == v.roundToDouble()
@@ -70,9 +74,20 @@ class Frigorifico extends ChangeNotifier {
   DateTime ultimaLeitura = DateTime.now().subtract(const Duration(minutes: 2));
   final List<AberturaPorta> aberturas = _aberturasExemplo();
 
+  // ? true depois de escolher um estado na Demonstração das Definições:
+  // ? assim dá para mostrar os outros estados mesmo sem a placa ligada
+  bool aSimular = false;
+
+  // ? Frigorífico acabado de instalar: há conta no Supabase, mas a placa
+  // ? ainda não mandou nenhuma leitura. Sem isto a app mostrava os sensores
+  // ? falsos (4,2 °C) como se estivesse tudo a funcionar
+  bool get porLigar => naNuvem && !temLeiturasReais && !aSimular;
+
   // ? get porque o estado é calculado a partir dos sensores, não se guarda.
-  // ? A ordem dos if é a prioridade: sem ligação > porta > temperatura
+  // ? A ordem dos if é a prioridade: por ligar > sem ligação > porta >
+  // ? temperatura
   EstadoFrigu get estado {
+    if (porLigar) return EstadoFrigu.porLigar;
     if (!ligado) return EstadoFrigu.semLigacao;
     if (portaAbertaDesde != null) return EstadoFrigu.portaAberta;
     if (temperatura > alvoMax) return EstadoFrigu.temperaturaAlta;
@@ -356,6 +371,8 @@ class Frigorifico extends ChangeNotifier {
   // ? Muda os sensores para mostrar um estado (secção Demonstração das
   // ? Definições), útil para a apresentação sem o frigorífico ligado
   void simular(EstadoFrigu e) {
+    // ? "Por ligar" volta ao estado real; os outros fingem os sensores
+    aSimular = e != EstadoFrigu.porLigar;
     ligado = e != EstadoFrigu.semLigacao;
     portaAbertaDesde = e == EstadoFrigu.portaAberta
         ? DateTime.now().subtract(const Duration(minutes: 2))
@@ -453,12 +470,122 @@ class Frigorifico extends ChangeNotifier {
   // ? para não as pedir outra vez ao trocar entre 24 h e 7 dias
   final Map<String, List<Leitura>> _resumos = {};
   RealtimeChannel? _canal;
+  // ? Relógio de 1 em 1 minuto: sem ele, se a placa deixasse de mandar
+  // ? leituras com a app aberta, o Início ficava em "Tudo bem" para sempre
+  // ? (o ligado só era calculado quando chegava uma leitura nova)
+  Timer? _relogio;
+
+  // * ---- notificações ----
+
+  // ? Sempre que algo muda, vê se os alimentos ou as Definições mudaram e,
+  // ? se sim, volta a agendar o resumo das 18h e os avisos de validade.
+  // ? A "assinatura" evita reagendar tudo a cada minuto (o relógio também
+  // ? chama o notifyListeners)
+  String _ultimaAssinatura = '';
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    final emCasa = itens.where((i) => i.quantidade > 0);
+    final assinatura = [
+      diasAviso,
+      resumoDiario,
+      receitaDoDia?.titulo,
+      for (final i in emCasa) '${i.id}:${i.nome}:${i.validade}',
+    ].join('|');
+    if (assinatura == _ultimaAssinatura) return;
+    _ultimaAssinatura = assinatura;
+    avisos.reagendar(
+      itens: itens,
+      diasAviso: diasAviso,
+      resumoDiario: resumoDiario,
+      horaResumo: horaResumo,
+      receitaDoDia: receitaDoDia?.titulo,
+    );
+  }
+
+  // ? desde quando está acima do limite (null = está normal) e se já se
+  // ? avisou, para mandar só uma notificação por episódio
+  DateTime? _tempAltaDesde;
+  DateTime? _humAltaDesde;
+  bool _avisouTemp = false;
+  bool _avisouHum = false;
+  bool _avisouPorta = false;
+
+  // ? Regras do plano: temperatura acima do alvo + 3 °C durante 5 min,
+  // ? humidade acima de 85 % durante 10 min, porta aberta mais de 60 s.
+  // ? Chamado a cada leitura nova e a cada minuto pelo relógio
+  void _verificarAlertas() {
+    final agora = DateTime.now();
+
+    if (temperatura > alvoMax + 3) {
+      _tempAltaDesde ??= agora;
+      if (!_avisouTemp && agora.difference(_tempAltaDesde!).inMinutes >= 5) {
+        _avisouTemp = true;
+        avisos.avisarAgora(
+          avisos.idTemperatura,
+          'Temperatura alta: ${numeroPt(temperatura)} °C',
+          'Está acima de ${numeroPt(alvoMax)} °C há mais de 5 min. '
+              'Vê se a porta ficou mal fechada.',
+        );
+      }
+    } else {
+      _tempAltaDesde = null;
+      _avisouTemp = false;
+    }
+
+    if (humidade > 85) {
+      _humAltaDesde ??= agora;
+      if (!_avisouHum && agora.difference(_humAltaDesde!).inMinutes >= 10) {
+        _avisouHum = true;
+        avisos.avisarAgora(
+          avisos.idHumidade,
+          'Humidade alta: $humidade %',
+          'Há mais de 10 min acima de 85 %. Os legumes estragam-se mais depressa.',
+        );
+      }
+    } else {
+      _humAltaDesde = null;
+      _avisouHum = false;
+    }
+
+    final aberta = portaAbertaDesde;
+    if (aberta != null && agora.difference(aberta).inSeconds > 60) {
+      if (!_avisouPorta) {
+        _avisouPorta = true;
+        avisos.avisarAgora(
+          avisos.idPorta,
+          'A porta do frigorífico está aberta',
+          'Está aberta há mais de 1 min.',
+        );
+      }
+    } else if (aberta == null) {
+      _avisouPorta = false;
+    }
+  }
+
+  void _comecarRelogio() {
+    _relogio?.cancel();
+    _relogio = Timer.periodic(const Duration(minutes: 1), (_) {
+      // ? só com leituras reais: os sensores falsos e a Demonstração não
+      // ? devem mudar sozinhos
+      if (temLeiturasReais && !aSimular) {
+        ligado = DateTime.now().difference(ultimaLeitura).inMinutes < 10;
+      }
+      _verificarAlertas();
+      // ? avisa sempre, para os textos "há X min" e "aberta há X min" andarem
+      notifyListeners();
+    });
+  }
 
   // ? Um só sítio para os erros: guarda o último (as Definições mostram-no)
   // ? e escreve-o na consola para eu ver ao testar
   void _erro(Object e) {
-    erroNuvem = e.toString();
+    // ? em português (ex.: "Sem internet") porque aparece no Início
+    erroNuvem = erroEmPortugues(e);
     debugPrint('Supabase: $e');
+    // ? avisa os ecrãs para o cartão de erro aparecer logo
+    notifyListeners();
   }
 
   // ! Grava as colunas do item sem await, de propósito: a app muda logo e
@@ -522,6 +649,7 @@ class Frigorifico extends ChangeNotifier {
       await _carregarHistorico();
       await _carregarSensores();
       _ouvir();
+      _comecarRelogio();
       erroNuvem = null;
     } catch (e) {
       _erro(e);
@@ -660,6 +788,7 @@ class Frigorifico extends ChangeNotifier {
     // ? a placa manda a cada 30 s: 10 min sem nada = sem ligação
     // ? (dá margem para falhas curtas do Wi-Fi sem assustar a pessoa)
     ligado = DateTime.now().difference(ultimaLeitura).inMinutes < 10;
+    _verificarAlertas();
   }
 
   // ? Um evento da porta muda o cartão do Início (porta aberta) ou entra no
@@ -772,7 +901,11 @@ class Frigorifico extends ChangeNotifier {
           ..validade = novo.validade
           ..categoria = novo.categoria
           ..certeza = novo.certeza
-          ..motivoSaida = novo.motivoSaida;
+          ..motivoSaida = novo.motivoSaida
+          // ? a câmara pode mudar o alimento de prateleira
+          ..prateleira = novo.prateleira
+          ..unidade = novo.unidade
+          ..removidoEm = novo.removidoEm;
         itens[i] = velho;
       }
     }
@@ -834,6 +967,7 @@ class Frigorifico extends ChangeNotifier {
 
   void _sensoresDeExemplo() {
     temLeiturasReais = false;
+    aSimular = false;
     _resumos.clear();
     temperatura = 4.2;
     humidade = 62;
@@ -851,12 +985,17 @@ class Frigorifico extends ChangeNotifier {
   // ? Botão Sair das Definições. Depois do signOut, o _PortaoLogin do
   // ? main.dart vê que não há sessão e volta ao Login sozinho
   Future<void> sair() async {
+    _relogio?.cancel();
+    // ? os avisos agendados eram desta conta
+    await avisos.cancelarTudo();
+    _ultimaAssinatura = '';
     await _canal?.unsubscribe();
     _canal = null;
     await supabase.auth.signOut();
     // ? limpa tudo para a próxima conta não ver os dados desta
     naNuvem = false;
     temLeiturasReais = false;
+    aSimular = false;
     _resumos.clear();
     itens.clear();
     receitas.clear();
@@ -930,7 +1069,7 @@ class Frigorifico extends ChangeNotifier {
   // ? Edge Function analisar-foto diretamente porque ela precisa da foto, e
   // ? quem a tira é a câmara da placa. Por isso grava a hora do pedido em
   // ? configuracao.pedir_foto; a ESP32 vê que mudou (de 10 em 10 s), tira a
-  // ? foto e manda-a à analisar-foto (pedido_foto.sql e rede.cpp).
+  // ? foto e manda-a à analisar-foto (pedido_foto.sql e supabase.cpp do FriguApp).
   // ? Devolve null se o pedido foi gravado, ou a mensagem de erro.
   Future<String?> pedirFoto() async {
     if (!naNuvem) return 'Só funciona com o frigorífico ligado à conta.';

@@ -77,11 +77,26 @@ Item itemDaLinha(Map<String, dynamic> l) {
     prateleira: (l['prateleira'] as String?) ?? 'Prateleira do meio',
     certeza: (l['certeza'] as int?) ?? 100,
     motivoSaida: l['motivo_saida'] as String?,
+    removidoEm: l['removido_em'] == null
+        ? null
+        : DateTime.parse(l['removido_em'] as String).toLocal(),
   );
 }
 
 // ? Item da app → só as colunas que a app pode mudar (id, criado_em e fotos
 // ? ficam de fora porque é o Supabase ou a câmara que as preenchem)
+// ? Data em que o item acabou: a primeira vez que chega a 0 fica "agora" e
+// ? depois mantém-se; se voltar a haver (ex.: Anular), volta a null.
+// ? Antes ficava "agora" a cada gravação e o Impacto contava no dia errado
+String? _removidoEm(Item i) {
+  if (i.quantidade > 0) {
+    i.removidoEm = null;
+    return null;
+  }
+  i.removidoEm ??= DateTime.now();
+  return i.removidoEm!.toUtc().toIso8601String();
+}
+
 Map<String, dynamic> linhaDoItem(Item i) => {
   'nome': i.nome,
   'quantidade': i.quantidade,
@@ -93,7 +108,7 @@ Map<String, dynamic> linhaDoItem(Item i) => {
   'prateleira': i.prateleira,
   // ? quando acaba, guarda quando e porquê: é com isto que o ecrã Impacto
   // ? conta o que foi consumido e o que foi deitado fora
-  'removido_em': i.quantidade == 0 ? DateTime.now().toUtc().toIso8601String() : null,
+  'removido_em': _removidoEm(i),
   'motivo_saida': i.quantidade == 0 ? i.motivoSaida : null,
 };
 

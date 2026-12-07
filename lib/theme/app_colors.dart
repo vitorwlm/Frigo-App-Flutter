@@ -20,7 +20,7 @@ class AppColors {
   static const Color primary800 = Color(0xFF00363D);
   static const Color primary900 = Color(0xFF002126);
 
-  // ? Danger (vermelho) = accent no Figma
+  // ? Danger (vermelho): danger/* no Figma
   static const Color danger100 = Color(0xFFFFE8E6);
   static const Color danger200 = Color(0xFFFFCBC6);
   static const Color danger300 = Color(0xFFFFA29E);
@@ -31,7 +31,7 @@ class AppColors {
   static const Color danger800 = Color(0xFF790D19);
   static const Color danger900 = Color(0xFF57010C);
 
-  // ? Gray = neutral no Figma
+  // ? Gray: gray/* no Figma
   static const Color gray100 = Color(0xFFF2F5FC);
   static const Color gray200 = Color(0xFFBEC4D1);
   static const Color gray300 = Color(0xFF9BA2B0);

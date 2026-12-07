@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:app/data/frigorifico.dart';
 import 'package:app/screens/homepage.dart';
 import 'package:app/screens/inventario.dart';
+import 'package:app/screens/receitas.dart';
 import 'package:app/theme/app_theme.dart';
 import 'package:app/widgets/estados.dart';
 
@@ -49,5 +50,21 @@ void main() {
   testWidgets('Inventário vazio mostra a mensagem', (tester) async {
     await _abrir(tester, const Inventario());
     expect(find.text('O frigorífico está vazio!'), findsOneWidget);
+  });
+
+  testWidgets('Receitas sem receitas mostra a mensagem', (tester) async {
+    await _abrir(tester, const Receitas());
+    expect(find.text('Ainda não há receitas'), findsOneWidget);
+  });
+
+  // ? ecrã 32: conta ligada ao Supabase mas a placa sem leituras
+  testWidgets('Início na primeira vez mostra "Por ligar"', (tester) async {
+    frigorifico.naNuvem = true;
+    // ! volta a false no fim, para não estragar os outros testes
+    addTearDown(() => frigorifico.naNuvem = false);
+    expect(frigorifico.estado, EstadoFrigu.porLigar);
+    await _abrir(tester, const Homepage(), largura: 430);
+    expect(find.text('Por ligar'), findsOneWidget);
+    expect(find.text('Ligar ao frigorífico'), findsOneWidget);
   });
 }

@@ -42,7 +42,7 @@ class ReasonBar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.smallmid),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.full),
             child: LinearProgressIndicator(
@@ -104,12 +104,12 @@ class PageDots extends StatelessWidget {
           // ? precisar de um AnimationController
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            margin: const EdgeInsets.symmetric(horizontal: 4),
+            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xsmall),
             width: i == atual ? 24 : 8,
             height: 8,
             decoration: BoxDecoration(
               color: i == atual ? AppColors.primary500 : AppTokens.bgTrack,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
             ),
           ),
       ],

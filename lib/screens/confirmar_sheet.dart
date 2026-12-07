@@ -30,13 +30,19 @@ class MarcarCirculo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CircleIconButton(
+    // ? Semantics: o TalkBack diz "selecionado/não selecionado" e sabe que
+    // ? só se pode escolher uma opção do grupo (como um botão de rádio)
+    return Semantics(
+      checked: marcado,
+      inMutuallyExclusiveGroup: true,
+      child: CircleIconButton(
       icone: Icons.check,
       tooltip: marcado ? 'Escolhido' : 'Escolher',
       estilo: marcado ? CirculoEstilo.preenchido : CirculoEstilo.contorno,
       // ? vazio = o ✓ fica transparente (assim o círculo não muda de tamanho)
       corIcone: marcado ? null : Colors.transparent,
       onPressed: onPressed,
+      ),
     );
   }
 }
@@ -50,7 +56,9 @@ void mostrarConfirmar(BuildContext context, Item item) {
     item.nome: item.certeza,
     ...item.alternativas,
   };
-  String escolhido = item.nome;
+  // ? só vem escolhido se a câmara tiver mesmo confiança (70 % ou mais);
+  // ? senão a pessoa tem de tocar numa opção (evita confirmar sem olhar)
+  String? escolhido = item.certeza >= 70 ? item.nome : null;
 
   showModalBottomSheet<void>(
     context: context,
@@ -122,7 +130,7 @@ void mostrarConfirmar(BuildContext context, Item item) {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             TagChip(
-                              texto: '${p.value} %',
+                              texto: textoCerteza(p.value),
                               tom: p.key == escolhido
                                   ? TagTom.marca
                                   : TagTom.neutro,
@@ -157,11 +165,15 @@ void mostrarConfirmar(BuildContext context, Item item) {
                   texto: 'Confirmar',
                   icone: Icons.check,
                   expandir: true,
-                  onPressed: () {
-                    frigorifico.confirmar(item, escolhido);
-                    Navigator.pop(folha);
-                    mostrarMensagem(context, '$escolhido confirmado');
-                  },
+                  // ? desligado até haver uma opção escolhida
+                  onPressed: escolhido == null
+                      ? null
+                      : () {
+                          final String nome = escolhido!;
+                          frigorifico.confirmar(item, nome);
+                          Navigator.pop(folha);
+                          mostrarMensagem(context, '$nome confirmado');
+                        },
                 ),
                 const SizedBox(height: AppSpacing.small),
                 AppButton(

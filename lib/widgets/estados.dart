@@ -7,7 +7,8 @@ import 'app_button.dart';
 import 'list_card.dart';
 import 'section_title.dart';
 
-// * Estados "vazio" e "a carregar" dos ecrãs (ecrãs 04, 05, 25 e 26 do Figma).
+// * Estados "vazio" e "a carregar" dos ecrãs (ecrãs 04, 05, 25, 26 e 32–37
+// * do Figma).
 // * Num ficheiro só porque são os dois "o que mostrar quando ainda não há
 // * dados", e assim os ecrãs ficam todos iguais.
 

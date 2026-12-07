@@ -87,11 +87,37 @@ class _LoginState extends State<Login> {
     }
   }
 
+  // ? O Supabase envia um email com um link para mudar a palavra-passe.
+  // ? Usa o email que já está escrito no campo
+  Future<void> _recuperar() async {
+    final email = _email.text.trim();
+    if (!email.contains('@')) {
+      setState(() => _erro = 'Escreve primeiro o teu email.');
+      return;
+    }
+    setState(() {
+      _aEnviar = true;
+      _erro = null;
+    });
+    try {
+      await supabase.auth.resetPasswordForEmail(email);
+      if (mounted) {
+        setState(
+          () => _erro = 'Enviámos um email para mudares a palavra-passe.',
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _erro = erroEmPortugues(e));
+    } finally {
+      if (mounted) setState(() => _aEnviar = false);
+    }
+  }
+
   // ? um só método para o aspeto dos 3 campos, para não repetir as bordas
   InputDecoration _campo(String rotulo, IconData icone, {Widget? sufixo}) {
     final borda = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      borderSide: const BorderSide(color: AppTokens.border),
+      borderSide: const BorderSide(color: AppTokens.borderControl),
     );
     return InputDecoration(
       labelText: rotulo,
@@ -194,13 +220,24 @@ class _LoginState extends State<Login> {
                     ? 'Pelo menos 6 caracteres'
                     : null,
               ),
+              // ? só no modo Entrar: quem se esqueceu tem uma saída
+              if (!_registar)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: AppButton(
+                    texto: 'Esqueci-me da palavra-passe',
+                    tipo: BotaoTipo.ghost,
+                    onPressed: _aEnviar ? null : _recuperar,
+                  ),
+                ),
               if (_erro != null) ...[
                 const SizedBox(height: AppSpacing.midsmall),
                 Text(
                   _erro!,
                   style: textTheme.bodySmall?.copyWith(
                     // ? a mensagem de conta criada não é um erro: vai a teal
-                    color: _erro!.startsWith('Conta criada')
+                    color: _erro!.startsWith('Conta criada') ||
+                            _erro!.startsWith('Enviámos')
                         ? AppTokens.textBrand
                         : AppTokens.textDanger,
                   ),

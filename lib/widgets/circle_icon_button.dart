@@ -45,7 +45,7 @@ class CircleIconButton extends StatelessWidget {
       case CirculoEstilo.contorno:
         fundo = AppTokens.bgSurface;
         frente = AppColors.primary600;
-        borda = const BorderSide(color: AppTokens.border, width: 1.5);
+        borda = const BorderSide(color: AppTokens.borderControl, width: 1.5);
       case CirculoEstilo.preenchido:
         fundo = AppColors.primary500;
         frente = AppColors.white;

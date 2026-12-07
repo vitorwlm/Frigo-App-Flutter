@@ -83,7 +83,7 @@ class Galeria extends StatelessWidget {
                 AppButton(
                   texto: 'Deitei fora',
                   tipo: BotaoTipo.stroke,
-                  cor: BotaoCor.accent,
+                  cor: BotaoCor.danger,
                   icone: Icons.delete_outline,
                   onPressed: nada,
                 ),

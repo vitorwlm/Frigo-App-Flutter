@@ -209,7 +209,7 @@ class _UltimaFotoState extends State<UltimaFoto> {
         mainAxisSize: MainAxisSize.min,
         children: [
           TagChip(
-            texto: '${i.certeza} %',
+            texto: textoCerteza(i.certeza),
             tom: duvida ? TagTom.aviso : TagTom.marca,
           ),
           if (duvida) ...[

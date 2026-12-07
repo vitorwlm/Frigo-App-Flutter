@@ -11,6 +11,7 @@ import '../models/evento.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_card.dart';
+import '../widgets/estados.dart';
 import '../widgets/history_chart.dart';
 import '../widgets/item_row.dart';
 import '../widgets/list_card.dart';
@@ -56,6 +57,52 @@ class _HistoricoTemperaturaState extends State<HistoricoTemperatura> {
     final f = frigorifico;
     final bool dia = _periodo == Periodo24.dia;
 
+    // ? Ecrã 37: a placa ainda não mandou leituras. Sem isto o gráfico
+    // ? desenhava a temperatura falsa como se fosse verdadeira
+    if (f.porLigar) {
+      return Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.midsmall),
+            child: Column(
+              children: [
+                ScreenHeader(
+                  subtitulo: dia ? 'Últimas 24 h' : 'Últimos 7 dias',
+                  titulo: 'Temperatura',
+                  voltar: true,
+                ),
+                const SizedBox(height: AppSpacing.midsmall),
+                SegmentedButton<Periodo24>(
+                  showSelectedIcon: false,
+                  expandedInsets: EdgeInsets.zero,
+                  segments: const [
+                    ButtonSegment(value: Periodo24.dia, label: Text('24 h')),
+                    ButtonSegment(
+                      value: Periodo24.semana,
+                      label: Text('7 dias'),
+                    ),
+                  ],
+                  selected: {_periodo},
+                  onSelectionChanged: (s) => setState(() => _periodo = s.first),
+                ),
+                // ? Expanded + Center: a mensagem fica a meio do espaço que sobra
+                const Expanded(
+                  child: Center(
+                    child: EstadoVazio(
+                      titulo: 'Ainda sem leituras',
+                      texto:
+                          'Depois de ligares o frigorífico, a placa\n'
+                          'envia a temperatura a cada 30 s.',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     // ? 24 h: de 30 em 30 min · 7 dias: de hora a hora (pontos suficientes
     // ? para a linha, sem encher o gráfico)
     final leituras = dia ? f.leituras(24, 30) : f.leituras(24 * 7, 60);
@@ -73,6 +120,17 @@ class _HistoricoTemperaturaState extends State<HistoricoTemperatura> {
 
     final bool noAlvo =
         f.temperatura >= f.alvoMin && f.temperatura <= f.alvoMax;
+
+    // ? O gráfico é só desenho: o leitor de ecrã não o consegue ler. Esta
+    // ? frase diz o mesmo em texto (e ajuda quem olha de relance)
+    final String periodo = dia ? 'Nas últimas 24 h' : 'Nos últimos 7 dias';
+    String resumo =
+        '$periodo esteve entre ${graus(minimo)} e ${graus(maximo)} '
+        '(média ${graus(media)}).';
+    if (aberturas.isNotEmpty) {
+      final String vezes = aberturas.length == 1 ? 'vez' : 'vezes';
+      resumo += ' A porta foi aberta ${aberturas.length} $vezes.';
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -168,6 +226,13 @@ class _HistoricoTemperaturaState extends State<HistoricoTemperatura> {
                         texto: 'Máximo',
                       ),
                     ],
+                  ),
+                  const SizedBox(height: AppSpacing.small),
+                  Text(
+                    resumo,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppTokens.textSecondary,
+                    ),
                   ),
                 ],
               ),

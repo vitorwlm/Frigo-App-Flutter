@@ -25,7 +25,7 @@ class SmallCard extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
-          Text(label, style: textTheme.titleMedium),
+          Text(label, style: textTheme.labelLarge),
           Icon(icon, color: AppColors.primary500),
           Text(value, style: textTheme.bodyMedium),
         ],

@@ -13,10 +13,12 @@
 // *   Início · Inventário · Receitas · Impacto · Compras
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/secrets.dart';
 import 'data/frigorifico.dart';
+import 'services/notificacoes.dart';
 import 'services/nuvem.dart';
 import 'theme/app_theme.dart';
 import 'widgets/estados.dart';
@@ -38,6 +40,12 @@ Future<void> main() async {
   // ? ícones da barra de estado escuros, porque o fundo da app é claro
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  // ? lê os dias de aviso e o resumo diário guardados no telemóvel; sem isto
+  // ? voltavam sempre aos valores por defeito ao abrir a app
+  await frigorifico.carregarDefinicoes();
+  // ? prepara as notificações (resumo das 18h, validades, frigorífico) e
+  // ? pede licença para as mostrar
+  await iniciarNotificacoes();
   runApp(const MyApp());
 }
 
@@ -51,6 +59,11 @@ class MyApp extends StatelessWidget {
       // ? tema num só sítio (theme/app_theme.dart) para todos os ecrãs
       // ? ficarem iguais ao Figma sem repetir cores e letras
       theme: appTheme,
+      // ? português de Portugal: os textos do próprio Flutter (tooltips,
+      // ? datas, "Fechar") e a voz do TalkBack ficam em pt-PT
+      locale: const Locale('pt', 'PT'),
+      supportedLocales: const [Locale('pt', 'PT')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // ? Para comparar os widgets com o Figma: importa 'screens/galeria.dart'
       // ? e troca a linha de baixo por home: const Galeria(),
       home: const _PortaoLogin(),

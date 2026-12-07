@@ -131,6 +131,28 @@ class Avisos extends StatelessWidget {
     );
   }
 
+  // ? menu do ⋮ (igual ao do Início, só com o que falta na linha)
+  void _maisOpcoes(BuildContext context, Item item) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (folha) => SafeArea(
+        child: ListTile(
+          leading: const Icon(
+            Icons.delete_outline,
+            color: AppTokens.textDanger,
+          ),
+          title: const Text('Deitei fora'),
+          onTap: () {
+            Navigator.pop(folha);
+            _deiteiFora(context, item);
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _linhaAlimento(BuildContext context, Item item) {
     final estado = estadoDe(item.dias);
     final receita = _receitaPara(item);
@@ -181,12 +203,13 @@ class Avisos extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.small),
+          // ? ⋮ em vez do lixo: deitar fora deixa de estar a um toque do Usei
+          // ? (um toque errado contava como desperdício no Impacto)
           CircleIconButton(
-            icone: Icons.delete_outline,
-            tooltip: 'Deitei fora',
-            estilo: CirculoEstilo.contorno,
-            corIcone: AppTokens.textDanger,
-            onPressed: () => _deiteiFora(context, item),
+            icone: Icons.more_vert,
+            tooltip: 'Mais opções',
+            estilo: CirculoEstilo.transparente,
+            onPressed: () => _maisOpcoes(context, item),
           ),
         ],
       ),
