@@ -44,7 +44,15 @@ class AppButton extends StatelessWidget {
           Icon(icone, size: 20),
           const SizedBox(width: AppSpacing.small),
         ],
-        Text(texto),
+        // ? Flexible + reticências: num ecrã estreito o texto corta em vez
+        // ? de sair do botão
+        Flexible(
+          child: Text(
+            texto,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
 

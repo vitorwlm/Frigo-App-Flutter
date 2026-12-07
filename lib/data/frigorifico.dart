@@ -107,11 +107,13 @@ class Frigorifico extends ChangeNotifier {
   }
 
   // ? Faço override do notifyListeners para que, antes de qualquer ecrã se
-  // ? redesenhar, as receitas fiquem a saber o que há em casa
+  // ? redesenhar, as receitas fiquem a saber o que há em casa. Depois de
+  // ? avisar os ecrãs, vê se é preciso reagendar as notificações
   @override
   void notifyListeners() {
     _sincronizarReceitas();
     super.notifyListeners();
+    _reagendarSeMudou();
   }
 
   // ? copia do inventário para cada ingrediente: quanto há e quando expira
@@ -483,9 +485,8 @@ class Frigorifico extends ChangeNotifier {
   // ? chama o notifyListeners)
   String _ultimaAssinatura = '';
 
-  @override
-  void notifyListeners() {
-    super.notifyListeners();
+  // ? chamado pelo notifyListeners (lá em cima), depois de avisar os ecrãs
+  void _reagendarSeMudou() {
     final emCasa = itens.where((i) => i.quantidade > 0);
     final assinatura = [
       diasAviso,
